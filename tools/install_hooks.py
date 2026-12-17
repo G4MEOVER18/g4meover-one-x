@@ -6,6 +6,7 @@ vor jedem Commit tools/check_all.py (read-only) laeuft. Idempotent.
 
 Aufruf:  python tools/install_hooks.py
 """
+
 import subprocess
 import sys
 from pathlib import Path
@@ -21,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 def main():
     hooks = ROOT / ".githooks"
     if not (hooks / "pre-commit").exists():
-        print(f"[FEHLER] {hooks/'pre-commit'} fehlt.")
+        print(f"[FEHLER] {hooks / 'pre-commit'} fehlt.")
         return 1
     r = subprocess.run(["git", "config", "core.hooksPath", ".githooks"], cwd=ROOT)
     if r.returncode != 0:
@@ -32,7 +33,9 @@ def main():
         (hooks / "pre-commit").chmod(0o755)
     except OSError:
         pass
-    print("core.hooksPath -> .githooks gesetzt. pre-commit-Hook aktiv (check_all.py, read-only).")
+    print(
+        "core.hooksPath -> .githooks gesetzt. pre-commit-Hook aktiv (check_all.py, read-only)."
+    )
     print("Umgehen bei Bedarf: git commit --no-verify")
     return 0
 

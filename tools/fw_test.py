@@ -18,6 +18,7 @@ Aufruf:
 
 Exit 0 = alle Tests gruen. Exit 1 = Fehler. Exit 2 = kein Compiler gefunden.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -106,7 +107,7 @@ STDDEF_PROVIDERS = {"stddef.h", "string.h", "stdio.h", "stdlib.h", "time.h"}
 # Symbole, die <stddef.h> braucht.
 STDDEF_SYMBOLS = ("NULL", "size_t", "ptrdiff_t", "offsetof")
 
-_SYS_INCLUDE = re.compile(r'^\s*#\s*include\s*<([^>]+)>', re.MULTILINE)
+_SYS_INCLUDE = re.compile(r"^\s*#\s*include\s*<([^>]+)>", re.MULTILINE)
 _OWN_INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]+)"', re.MULTILINE)
 # Kommentare und Zeichenketten grob entfernen, damit ein "NULL" im Fliesstext
 # keinen Fehlalarm ausloest.
@@ -133,7 +134,7 @@ def check_stddef_includes(quiet: bool) -> bool:
     bad = []
     for f in files:
         body = _STRIP.sub(" ", f.read_text(encoding="utf-8", errors="replace"))
-        used = [s for s in STDDEF_SYMBOLS if re.search(rf'\b{s}\b', body)]
+        used = [s for s in STDDEF_SYMBOLS if re.search(rf"\b{s}\b", body)]
         if used and not _reaches_stddef(f, set()):
             bad.append((f, used))
 
@@ -141,7 +142,9 @@ def check_stddef_includes(quiet: bool) -> bool:
         print("  [FEHLER] Datei nutzt stddef-Symbole ohne <stddef.h> zu erreichen:")
         for f, used in bad:
             print(f"           {f.relative_to(REPO)}  ->  {', '.join(used)}")
-        print("           (kompiliert je nach libc trotzdem -- faellt spaeter in der CI um)")
+        print(
+            "           (kompiliert je nach libc trotzdem -- faellt spaeter in der CI um)"
+        )
         return False
     if not quiet:
         print(f"  [OK] stddef-Includes vollstaendig ({len(files)} Dateien geprueft)")
@@ -187,8 +190,11 @@ def run_suite(cc: str, suite: dict, workdir: Path, quiet: bool) -> bool:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="ONE-X Firmware-Host-Tests")
-    ap.add_argument("--check", action="store_true",
-                    help="leise Ausgabe (nur Fehler), fuer pre-commit/CI")
+    ap.add_argument(
+        "--check",
+        action="store_true",
+        help="leise Ausgabe (nur Fehler), fuer pre-commit/CI",
+    )
     args = ap.parse_args()
 
     cc = find_compiler()
@@ -221,8 +227,10 @@ def main() -> int:
         # Ausgabezeile als Beleg an -- Stille laese sich nicht von "nichts getan"
         # unterscheiden.
         n = len(SUITES)
-        print(f"{'ERGEBNIS: ' if not args.check else ''}"
-              f"alle Firmware-Tests gruen ({n} Suite{'n' if n != 1 else ''}, Compiler: {cc}).")
+        print(
+            f"{'ERGEBNIS: ' if not args.check else ''}"
+            f"alle Firmware-Tests gruen ({n} Suite{'n' if n != 1 else ''}, Compiler: {cc})."
+        )
         return 0
 
     print("\nERGEBNIS: Firmware-Tests FEHLGESCHLAGEN.")

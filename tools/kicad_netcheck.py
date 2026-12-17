@@ -17,6 +17,7 @@ bleiben aussen vor -- die gehoeren dem Blatt und muessen nirgends bruecken.
 
 Exit 0 = konsistent, 1 = Drift.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -24,22 +25,22 @@ import re
 import sys
 from pathlib import Path
 
-try:                       # Konsolen unter Windows sind oft cp1252;
-    sys.stdout.reconfigure(encoding="utf-8")   # Netznamen enthalten aber
-except (AttributeError, ValueError):           # Zeichen wie Ohm.
+try:  # Konsolen unter Windows sind oft cp1252;
+    sys.stdout.reconfigure(encoding="utf-8")  # Netznamen enthalten aber
+except (AttributeError, ValueError):  # Zeichen wie Ohm.
     pass
 
 REPO = Path(__file__).resolve().parent.parent
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from netdict import DICT, board_local_patterns, canonical_names   # noqa: E402
+from netdict import DICT, board_local_patterns, canonical_names
 
 _GLOBAL = re.compile(r'\(global_label\s+"([^"]+)"')
 # Netznamen duerfen "+", "-" und "." enthalten (Rails wie "+3V3_SYS").
 # Ein Zeichenvorrat von nur [A-Za-z0-9_] haette genau die Power-Rails
 # uebersehen -- und damit die Netzklasse, bei der ein Namensdrift am
 # teuersten ist.
-_TICKED = re.compile(r'`([A-Za-z0-9_+.\-]+)`')
+_TICKED = re.compile(r"`([A-Za-z0-9_+.\-]+)`")
 
 # Netze, die bewusst kein woertlicher Eintrag im Woerterbuch sind: sie
 # existieren pro Radio bzw. pro Instanz und werden dort als FAMILIE gefuehrt
@@ -56,9 +57,10 @@ PATTERNS = board_local_patterns()
 # aufgetreten (DSI-Datenlanes, Softkeys) -- daher wird er jetzt gemeldet,
 # statt auf Disziplin zu hoffen.
 _ELLIPSIS_ROW = re.compile(
-    r'`([A-Za-z0-9_+.\-]+)`\s*(?:…|\.\.\.|\.\.)\s*`([A-Za-z0-9_+.\-]+)`')
+    r"`([A-Za-z0-9_+.\-]+)`\s*(?:…|\.\.\.|\.\.)\s*`([A-Za-z0-9_+.\-]+)`"
+)
 # Gemeinsamer Stamm + laufende Nummer, z.B. DSI0_D0_P / DSI0_D3_P
-_RANGE = re.compile(r'^(.*?)(\d+)(.*)$')
+_RANGE = re.compile(r"^(.*?)(\d+)(.*)$")
 
 
 def find_ellipsis_gaps(known: set[str]) -> list[str]:
@@ -77,16 +79,19 @@ def find_ellipsis_gaps(known: set[str]) -> list[str]:
             if not (ml and mh):
                 continue
             if ml.group(1) != mh.group(1) or ml.group(3) != mh.group(3):
-                continue          # kein gemeinsamer Stamm -> keine Zaehlreihe
+                continue  # kein gemeinsamer Stamm -> keine Zaehlreihe
             a, b = int(ml.group(2)), int(mh.group(2))
             if b <= a:
                 continue
-            missing = [f"{ml.group(1)}{n}{ml.group(3)}"
-                       for n in range(a + 1, b)
-                       if f"{ml.group(1)}{n}{ml.group(3)}" not in known]
+            missing = [
+                f"{ml.group(1)}{n}{ml.group(3)}"
+                for n in range(a + 1, b)
+                if f"{ml.group(1)}{n}{ml.group(3)}" not in known
+            ]
             if missing:
-                out.append(f"Zeile {i}: `{lo}` … `{hi}` -- es fehlen: "
-                           f"{', '.join(missing)}")
+                out.append(
+                    f"Zeile {i}: `{lo}` … `{hi}` -- es fehlen: {', '.join(missing)}"
+                )
     return out
 
 
@@ -105,8 +110,7 @@ def main() -> int:
     # sehen vollstaendig aus, sind es aber nicht.
     ellipses = find_ellipsis_gaps(known)
     if ellipses:
-        print("  [FEHLER] Abgekuerzte Netzlisten im Woerterbuch "
-              "(bitte ausschreiben):")
+        print("  [FEHLER] Abgekuerzte Netzlisten im Woerterbuch (bitte ausschreiben):")
         for e in ellipses:
             print(f"           {e}")
         print("           Was zwischen den Enden liegt, kommt nie woertlich vor")
@@ -135,8 +139,10 @@ def main() -> int:
         return 1
 
     if not args.check:
-        print(f"  [OK] {checked} blattuebergreifende Netze, alle kanonisch "
-              f"({len(sheets)} Sheets).")
+        print(
+            f"  [OK] {checked} blattuebergreifende Netze, alle kanonisch "
+            f"({len(sheets)} Sheets)."
+        )
     else:
         print(f"Netznamen konsistent ({checked} globale Netze).")
     return 0

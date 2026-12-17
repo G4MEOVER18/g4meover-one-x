@@ -25,6 +25,7 @@ Die Symbolbibliothek wird weiterhin separat validiert (rendern via
 
 Exit 0 = sauber. 1 = Verstoesse. 2 = kicad-cli fehlt (SKIP, kein Fehler).
 """
+
 from __future__ import annotations
 
 import argparse
@@ -35,7 +36,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kicad_env import find_kicad_cli   # noqa: E402
+from kicad_env import find_kicad_cli
 
 REPO = Path(__file__).resolve().parent.parent
 SYMBOL_LIB = REPO / "hardware" / "kicad" / "onex.kicad_sym"
@@ -46,13 +47,16 @@ SYMBOL_LIB = REPO / "hardware" / "kicad" / "onex.kicad_sym"
 # statt still im Code zu verschwinden.
 IGNORED: dict[str, str] = {}
 
-_CATEGORY = re.compile(r'^\[([a-z_]+)\]', re.MULTILINE)
+_CATEGORY = re.compile(r"^\[([a-z_]+)\]", re.MULTILINE)
 
 
 def run_erc(cli: str, sch: Path, tmp: Path) -> tuple[dict[str, int], str]:
     rpt = tmp / (sch.stem + ".rpt")
-    subprocess.run([cli, "sch", "erc", "--output", str(rpt), str(sch)],
-                   capture_output=True, text=True)
+    subprocess.run(
+        [cli, "sch", "erc", "--output", str(rpt), str(sch)],
+        capture_output=True,
+        text=True,
+    )
     if not rpt.is_file():
         return ({"__no_report__": 1}, "")
     text = rpt.read_text(encoding="utf-8", errors="replace")
@@ -70,7 +74,9 @@ def validate_symbol_lib(cli: str, tmp: Path) -> bool:
         return False
     proc = subprocess.run(
         [cli, "sym", "export", "svg", "--output", str(tmp / "sym"), str(SYMBOL_LIB)],
-        capture_output=True, text=True)
+        capture_output=True,
+        text=True,
+    )
     if proc.returncode != 0:
         print("  [FEHLER] Symbolbibliothek laesst sich nicht laden:")
         print("           " + (proc.stderr.strip() or proc.stdout.strip())[:300])
@@ -87,8 +93,10 @@ def main() -> int:
 
     cli = find_kicad_cli()
     if cli is None:
-        print("[UEBERSPRUNGEN] kicad-cli nicht gefunden "
-              "(KiCad installieren oder $KICAD_CLI setzen).")
+        print(
+            "[UEBERSPRUNGEN] kicad-cli nicht gefunden "
+            "(KiCad installieren oder $KICAD_CLI setzen)."
+        )
         return 2
 
     # Board-Roots, nicht Einzelblaetter: ein Board ist mehr als die Summe
@@ -96,12 +104,12 @@ def main() -> int:
     # ueber Blattgrenzen, und genau dort entstehen die interessanten Fehler
     # (zwei Power-Flags auf einem Netz etwa sieht man einzeln nie).
     sheets = sorted(
-        p for p in REPO.glob("hardware/*/kicad/*.kicad_sch")
+        p
+        for p in REPO.glob("hardware/*/kicad/*.kicad_sch")
         if p.stem == p.parent.parent.name
     )
     if not sheets:
-        print("[UEBERSPRUNGEN] Noch keine Board-Roots "
-              "(tools/gen_kicad_sch.py).")
+        print("[UEBERSPRUNGEN] Noch keine Board-Roots (tools/gen_kicad_sch.py).")
         return 2
 
     if not args.check:
@@ -134,8 +142,11 @@ def main() -> int:
             elif not args.check:
                 note = ""
                 if ignored:
-                    note = "  (" + ", ".join(
-                        f"{v}x {k} ignoriert" for k, v in ignored.items()) + ")"
+                    note = (
+                        "  ("
+                        + ", ".join(f"{v}x {k} ignoriert" for k, v in ignored.items())
+                        + ")"
+                    )
                 print(f"  [OK] {rel}{note}")
 
     if ok:

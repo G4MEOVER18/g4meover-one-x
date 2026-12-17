@@ -30,6 +30,7 @@ haette den behobenen Fehler wieder eingebaut. Blockquote-Zeilen (">") werden
 deshalb uebersprungen: der Abschnitt fuehrt seine Regel in Fliesstext, seine
 Historie in Zitaten.
 """
+
 from __future__ import annotations
 
 import re
@@ -41,11 +42,11 @@ DICT = REPO / "hardware" / "INTERFACE_NETS.md"
 # Netznamen duerfen "+", "-" und "." enthalten (Rails wie "+3V3_SYS").
 # Ein Zeichenvorrat von nur [A-Za-z0-9_] haette genau die Power-Rails
 # uebersehen -- die Netzklasse, bei der ein Namensdrift am teuersten ist.
-_TICKED = re.compile(r'`([A-Za-z0-9_+.\-]+)`')
+_TICKED = re.compile(r"`([A-Za-z0-9_+.\-]+)`")
 # Dasselbe, aber mit optionalem "*" fuer Familien-Eintraege (`PA_EN_*`).
-_TICKED_FAMILY = re.compile(r'`([A-Za-z0-9_+.\-]+\*?)`')
+_TICKED_FAMILY = re.compile(r"`([A-Za-z0-9_+.\-]+\*?)`")
 
-_SECTION = re.compile(r'^#{2,3}\s')
+_SECTION = re.compile(r"^#{2,3}\s")
 
 # Masse und Rails liegen naturgemaess auf jedem Board -- als "Verbindung"
 # aussagelos.
@@ -95,11 +96,12 @@ def board_local_patterns() -> list[re.Pattern]:
 
 
 def is_board_local(net: str, pats: list[re.Pattern] | None = None) -> bool:
-    return any(p.match(net) for p in (pats if pats is not None
-                                      else board_local_patterns()))
+    return any(
+        p.match(net) for p in (pats if pats is not None else board_local_patterns())
+    )
 
 
-if __name__ == "__main__":       # kleine Selbstauskunft
+if __name__ == "__main__":  # kleine Selbstauskunft
     print(f"Woerterbuch : {DICT}")
     print(f"kanonisch   : {len(canonical_names())} Namen")
     entries = board_local_entries()

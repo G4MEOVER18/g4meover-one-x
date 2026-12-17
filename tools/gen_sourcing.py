@@ -18,6 +18,7 @@ DREI ZUSTAENDE, sauber getrennt:
 
 Erzeugt: manufacturing/SOURCING_REGISTER.md + manufacturing/BOM_ORDERABLE.csv
 """
+
 from __future__ import annotations
 
 import argparse
@@ -42,16 +43,16 @@ DECIDED: dict[str, dict[str, str]] = {
         "package": "SOIC-8 (208 mil)",
         "temp": "-40..+85 C",
         "why": "16 MB QSPI fuer den RP2350B (Spec: compute.control_mcu FIXED). "
-               "Suffix SIQ = SOIC-8, Industrietemperatur, breit verfuegbar.",
+        "Suffix SIQ = SOIC-8, Industrietemperatur, breit verfuegbar.",
         "evidence": "https://www.winbond.com/resource-files/w25q128jv%20revf%2003272018%20plus.pdf "
-                    "| DigiKey 5803943",
+        "| DigiKey 5803943",
     },
     "U221": {
         "mpn": "MAX98357AETE+T",
         "package": "TQFN-16 (3x3 mm)",
         "temp": "-40..+85 C",
         "why": "I2S-Eingang (Variante A, nicht B = left-justified). TQFN statt WLP: "
-               "auf einem EVT-Board loet- und nacharbeitbar.",
+        "auf einem EVT-Board loet- und nacharbeitbar.",
         "evidence": "https://www.analog.com/media/en/technical-documentation/data-sheets/MAX98357A-MAX98357B.pdf",
     },
     "U300": {
@@ -59,7 +60,7 @@ DECIDED: dict[str, dict[str, str]] = {
         "package": "QFN-29 (4x4 mm)",
         "temp": "-40..+85 C",
         "why": "2S-Pack (Spec: 2S2P 4x21700). BQ25792 deckt 1-4 Zellen, 5 A, "
-               "USB-PD-3.0-OTG ab und passt zum TPS25751A-PD-Pfad (Sheet 01).",
+        "USB-PD-3.0-OTG ab und passt zum TPS25751A-PD-Pfad (Sheet 01).",
         "evidence": "https://www.ti.com/product/BQ25792 | LCSC C2862876",
     },
     "U400/U401": {
@@ -67,9 +68,9 @@ DECIDED: dict[str, dict[str, str]] = {
         "package": "QFN-40",
         "temp": "-40..+85 C",
         "why": "BEWUSSTE AENDERUNG gegenueber '-CG': Das Suffix I ist die "
-               "Industrievariante (-40..+85 C); die Handelsvariante endet bei "
-               "+70 C. Fuer ein Feld-/Aussengeraet ist das die richtige Wahl. "
-               "Pin- und funktionskompatibel.",
+        "Industrievariante (-40..+85 C); die Handelsvariante endet bei "
+        "+70 C. Fuer ein Feld-/Aussengeraet ist das die richtige Wahl. "
+        "Pin- und funktionskompatibel.",
         "evidence": "https://www.realtek.com/en/products/communications-network-ics/item/rtl8211f-i-cg",
     },
     "U623": {
@@ -77,8 +78,8 @@ DECIDED: dict[str, dict[str, str]] = {
         "package": "LCC-Modul",
         "temp": "siehe Datenblatt",
         "why": "Die Endung -20 ist NICHT beliebig: nur sie liefert "
-               "Carrier-Phase-Rohdaten. Die Spec verlangt 'L1/L5 raw' -- "
-               "die Variante -00 wuerde die Anforderung verfehlen.",
+        "Carrier-Phase-Rohdaten. Die Spec verlangt 'L1/L5 raw' -- "
+        "die Variante -00 wuerde die Anforderung verfehlen.",
         "evidence": "https://content.u-blox.com/sites/default/files/documents/NEO-F10N_DataSheet_UBX-23002117.pdf",
     },
 }
@@ -89,28 +90,28 @@ OPEN_CHOICE: dict[str, dict[str, str]] = {
     "U624": {
         "family": "Qorvo DW3000-Serie",
         "question": "Welche der vier Varianten? Die Nomenklatur ist DW3<Package><Ports>0: "
-                    "DW31x0 = WLCSP, DW32x0 = uQFN; DWx1x0 = 1 Antennenport, "
-                    "DWx2x0 = 2 Ports (PDoA/Winkelmessung).",
+        "DW31x0 = WLCSP, DW32x0 = uQFN; DWx1x0 = 1 Antennenport, "
+        "DWx2x0 = 2 Ports (PDoA/Winkelmessung).",
         "tradeoff": "uQFN gibt ~2 dB weniger TX-Leistung als WLCSP, ist aber auf "
-                    "einem HDI-EVT deutlich besser zu bestuecken und nachzuarbeiten. "
-                    "PDoA kostet nochmals ~1 dB, ermoeglicht aber Winkelmessung.",
+        "einem HDI-EVT deutlich besser zu bestuecken und nachzuarbeiten. "
+        "PDoA kostet nochmals ~1 dB, ermoeglicht aber Winkelmessung.",
         "recommendation": "DW3220 (uQFN, 2 Ports), falls Winkelmessung gewuenscht ist; "
-                          "sonst DW3210. Die Master-Spec fordert nur 'DW3000-series' -- "
-                          "PDoA ist damit eine Produktentscheidung, keine Vorgabe.",
+        "sonst DW3210. Die Master-Spec fordert nur 'DW3000-series' -- "
+        "PDoA ist damit eine Produktentscheidung, keine Vorgabe.",
         "gate": "G05",
         "evidence": "https://www.qorvo.com/products/p/DW3210 | "
-                    "https://forum.qorvo.com/t/dw3000-series-options/13450",
+        "https://forum.qorvo.com/t/dw3000-series-options/13450",
     },
     "U503": {
         "family": "Silicon Labs Z-Wave 800",
         "question": "SoC (EFR32ZG23, QFN40 5x5 oder QFN48 6x6) oder vorzertifiziertes "
-                    "Modul (ZGM230S, 6,5x6,5 mm)?",
+        "Modul (ZGM230S, 6,5x6,5 mm)?",
         "tradeoff": "Der SoC ist kleiner und guenstiger, verlangt aber eigene "
-                    "Funkzulassung. Das Modul bringt die Zulassung mit -- bei einem "
-                    "Geraet mit dieser Zahl an Funkstrecken ein erheblicher Unterschied "
-                    "in Aufwand und Risiko.",
+        "Funkzulassung. Das Modul bringt die Zulassung mit -- bei einem "
+        "Geraet mit dieser Zahl an Funkstrecken ein erheblicher Unterschied "
+        "in Aufwand und Risiko.",
         "recommendation": "ZGM230S, solange die Stueckzahl klein ist. Erst bei "
-                          "Serienvolumen lohnt der SoC-Weg.",
+        "Serienvolumen lohnt der SoC-Weg.",
         "gate": "G09",
         "evidence": "https://www.silabs.com/wireless/z-wave/800-series-modem-soc",
     },
@@ -133,22 +134,31 @@ def classify(row: dict[str, str]) -> str:
         return "ENTSCHIEDEN"
     if ref in OPEN_CHOICE:
         return "WAHL_OFFEN"
-    mpn = (row["MPN / class"] or "")
+    mpn = row["MPN / class"] or ""
     if "class" in mpn.lower() or "TBD" in mpn.upper():
         return "WAHL_OFFEN"
     return "ENTSCHIEDEN"
 
 
 def build_csv(rows: list[dict[str, str]]) -> str:
-    out = ["Ref,Subsystem,Qty,Manufacturer,Order_MPN,Package,Temp,Sourcing_State,Gate,Evidence"]
+    out = [
+        "Ref,Subsystem,Qty,Manufacturer,Order_MPN,Package,Temp,Sourcing_State,Gate,Evidence"
+    ]
     for r in rows:
         state = classify(r)
         d = DECIDED.get(r["Ref"], {})
         mpn = d.get("mpn", r["MPN / class"] if state == "ENTSCHIEDEN" else "")
         fields = [
-            r["Ref"], r["Subsystem"], r["Qty"], r["Manufacturer"],
-            mpn, d.get("package", ""), d.get("temp", ""),
-            state, r["Gate"], d.get("evidence", OPEN_CHOICE.get(r["Ref"], {}).get("evidence", "")),
+            r["Ref"],
+            r["Subsystem"],
+            r["Qty"],
+            r["Manufacturer"],
+            mpn,
+            d.get("package", ""),
+            d.get("temp", ""),
+            state,
+            r["Gate"],
+            d.get("evidence", OPEN_CHOICE.get(r["Ref"], {}).get("evidence", "")),
         ]
         out.append(",".join('"' + f.replace('"', "'") + '"' for f in fields))
     return "\n".join(out) + "\n"
@@ -241,7 +251,9 @@ def build_md(rows: list[dict[str, str]]) -> str:
     for r in states["WAHL_OFFEN"]:
         if r["Ref"] in OPEN_CHOICE:
             continue
-        lines.append(f"| `{r['Ref']}` | {r['Subsystem']} | {r['MPN / class']} | {r['Gate']} |")
+        lines.append(
+            f"| `{r['Ref']}` | {r['Subsystem']} | {r['MPN / class']} | {r['Gate']} |"
+        )
 
     lines += [
         "",
@@ -251,9 +263,21 @@ def build_md(rows: list[dict[str, str]]) -> str:
         "|---|---|---|---|",
     ]
     holds = {
-        "U102": ("Exakte LPDDR5-Topologie und qualifiziertes Teil", "Rockchip (Referenzdesign)", "G02"),
-        "U103": ("Für RK3576 validiertes 256-GB-UFS-Teil", "Rockchip / UFS-Hersteller", "G03"),
-        "U610": ("FPGA-MPN mit PCIe-2.1-Endpoint + DSP/BRAM", "Auswahlverfahren `hardware/hyperrf/fpga-selection/`", "G04"),
+        "U102": (
+            "Exakte LPDDR5-Topologie und qualifiziertes Teil",
+            "Rockchip (Referenzdesign)",
+            "G02",
+        ),
+        "U103": (
+            "Für RK3576 validiertes 256-GB-UFS-Teil",
+            "Rockchip / UFS-Hersteller",
+            "G03",
+        ),
+        "U610": (
+            "FPGA-MPN mit PCIe-2.1-Endpoint + DSP/BRAM",
+            "Auswahlverfahren `hardware/hyperrf/fpga-selection/`",
+            "G04",
+        ),
         "U624": ("Variantenwahl (siehe oben)", "Produktentscheidung", "G05"),
     }
     for r in states["HOLD"]:
@@ -282,7 +306,9 @@ def build_md(rows: list[dict[str, str]]) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Sourcing-Register erzeugen")
-    ap.add_argument("--check", action="store_true", help="nur pruefen, nichts schreiben")
+    ap.add_argument(
+        "--check", action="store_true", help="nur pruefen, nichts schreiben"
+    )
     args = ap.parse_args()
 
     rows = load_bom()

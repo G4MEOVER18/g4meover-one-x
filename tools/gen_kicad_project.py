@@ -15,6 +15,7 @@ Grundlage; die Zeichnung selbst (Symbole/Wiring) ist der KiCad-Schritt darauf.
 Deterministisch: UUIDs via uuid5 (fester Namespace + Name) -> reproduzierbar, diff-bar.
 Aufruf:  python tools/gen_kicad_project.py [--check]
 """
+
 import json
 import re
 import sys
@@ -28,25 +29,52 @@ except (AttributeError, ValueError):
 
 ROOT = Path(__file__).resolve().parent.parent
 HW = ROOT / "hardware"
-NS = uuid.UUID("0e1x0e1x-0000-4000-8000-000000000001".replace("x", "0"))  # fester Namespace
+NS = uuid.UUID(
+    "0e1x0e1x-0000-4000-8000-000000000001".replace("x", "0")
+)  # fester Namespace
 
 BOARDS = ["mainboard", "rf-core", "ui-carrier", "m2-bridge", "antenna-rail", "hyperrf"]
 
 # Kanonische Inter-Board-Netz-Staemme (Quelle: hardware/INTERFACE_NETS.md)
 INTERBOARD_STEMS = [
-    "PCIE_TX", "PCIE_RX", "PCIE_REFCLK", "PCIE_PERST_n", "PCIE_CLKREQ_n", "PCIE_WAKE_n",
-    "USB3_M2_TX", "USB3_M2_RX", "USB2_M2_D",
-    "DSI0_", "LCD_RST_n", "BL_EN", "BL_PWM", "VLCD_3V3",
-    "TP_SCL", "TP_SDA", "TP_INT", "TP_RST", "VDD_TP_3V3",
-    "RFC_SPI", "RFC_UART", "RFC_I2C", "RFC_IRQ", "RF_KILL", "RF_KILL_SW_n", "TX_GATE_OK",
-    "ANT_1", "ANT_2", "ANT_3", "ANT_4",
-    "HYPERRF_AUX_5V", "BAT_2S2P",
+    "PCIE_TX",
+    "PCIE_RX",
+    "PCIE_REFCLK",
+    "PCIE_PERST_n",
+    "PCIE_CLKREQ_n",
+    "PCIE_WAKE_n",
+    "USB3_M2_TX",
+    "USB3_M2_RX",
+    "USB2_M2_D",
+    "DSI0_",
+    "LCD_RST_n",
+    "BL_EN",
+    "BL_PWM",
+    "VLCD_3V3",
+    "TP_SCL",
+    "TP_SDA",
+    "TP_INT",
+    "TP_RST",
+    "VDD_TP_3V3",
+    "RFC_SPI",
+    "RFC_UART",
+    "RFC_I2C",
+    "RFC_IRQ",
+    "RF_KILL",
+    "RF_KILL_SW_n",
+    "TX_GATE_OK",
+    "ANT_1",
+    "ANT_2",
+    "ANT_3",
+    "ANT_4",
+    "HYPERRF_AUX_5V",
+    "BAT_2S2P",
 ]
 
 NET_RE = re.compile(r"`([A-Z][A-Z0-9_]{2,}[A-Za-z0-9_./*<>-]*)`")
-HEADING_RE = re.compile(r"^#\s+(.*)$", re.M)
+HEADING_RE = re.compile(r"^#\s+(.*)$", re.MULTILINE)
 # Ein Sheet ist ein Stub NUR bei echtem Platzhalter-Marker (nicht schon, weil irgendwo "HOLD" steht):
-STUB_RE = re.compile(r"⛔|Platzhalter|bewusst NICHT ausgearbeitet", re.I)
+STUB_RE = re.compile(r"⛔|Platzhalter|bewusst NICHT ausgearbeitet", re.IGNORECASE)
 
 
 def is_interboard(net):
@@ -54,9 +82,11 @@ def is_interboard(net):
     Verhindert Fehltreffer wie ANT_2G4 (lokal) fuer ANT_2 (Connector-Netz)."""
     for s in INTERBOARD_STEMS:
         if s.endswith("_"):
-            if net.startswith(s):           # Bus-Praefix, z.B. DSI0_
+            if net.startswith(s):  # Bus-Praefix, z.B. DSI0_
                 return True
-        elif net == s or net.startswith(s + "_"):   # exakt oder Suffix, z.B. PCIE_TX / PCIE_TX_P
+        elif net == s or net.startswith(
+            s + "_"
+        ):  # exakt oder Suffix, z.B. PCIE_TX / PCIE_TX_P
             return True
     return False
 
@@ -70,7 +100,8 @@ def det_uuid(*parts):
 # genau das passierte mit `INTERFACE_NETS.md` und faellt erst im
 # CI-Determinismus-Check auf.
 NOT_A_NET = re.compile(
-    r'\.(md|py|json|csv|kicad_\w+|c|h|svg|png|pdf|zip|txt|ya?ml)$', re.I)
+    r"\.(md|py|json|csv|kicad_\w+|c|h|svg|png|pdf|zip|txt|ya?ml)$", re.IGNORECASE
+)
 
 
 def clean_net(tok):
@@ -86,7 +117,9 @@ def parse_sheet(path):
     m = HEADING_RE.search(text)
     title = m.group(1).strip() if m else path.stem
     nets = sorted({clean_net(t) for t in NET_RE.findall(text) if clean_net(t)})
-    is_hold = bool(STUB_RE.search(title))   # Stub-Marker steht im Titel, nicht in Prosa-Erwaehnungen
+    is_hold = bool(
+        STUB_RE.search(title)
+    )  # Stub-Marker steht im Titel, nicht in Prosa-Erwaehnungen
     return title, nets, is_hold
 
 
@@ -108,16 +141,18 @@ def gen_board(board, write=True):
         num = sheet_num(p)
         title, nets, is_hold = parse_sheet(p)
         ib = sorted({n for n in nets if is_interboard(n)})
-        sheets.append({
-            "num": num,
-            "file": p.name,
-            "kicad_file": p.stem + ".kicad_sch",
-            "title": title,
-            "uuid": det_uuid(board, "sheet", num),
-            "nets": nets,
-            "interboard_nets": ib,
-            "hold_stub": is_hold,
-        })
+        sheets.append(
+            {
+                "num": num,
+                "file": p.name,
+                "kicad_file": p.stem + ".kicad_sch",
+                "title": title,
+                "uuid": det_uuid(board, "sheet", num),
+                "nets": nets,
+                "interboard_nets": ib,
+                "hold_stub": is_hold,
+            }
+        )
         for n in nets:
             net_index.setdefault(n, []).append(num)
 
@@ -161,7 +196,9 @@ def gen_board(board, write=True):
     for s in sheets:
         ib = ", ".join(f"`{n}`" for n in s["interboard_nets"]) or "—"
         status = "⛔ HOLD-Stub" if s["hold_stub"] else "zeichnen"
-        lines.append(f"| {s['num']} | `{s['kicad_file']}` | {s['title']} | {ib} | {status} |")
+        lines.append(
+            f"| {s['num']} | `{s['kicad_file']}` | {s['title']} | {ib} | {status} |"
+        )
     lines += [
         "",
         "## Regeln",
@@ -192,7 +229,8 @@ def gen_board(board, write=True):
         # es erst die CI (schreiben, dann git diff). Ein --check, der nicht
         # gegen die Platte prueft, ist kein Determinismus-Check.
         stale = [
-            str(path.relative_to(ROOT)) for path, content in artifacts
+            str(path.relative_to(ROOT))
+            for path, content in artifacts
             if not path.is_file()
             or path.read_text(encoding="utf-8").replace("\r\n", "\n") != content
         ]
@@ -233,7 +271,9 @@ def main():
             results.append(r)
             ibn = sum(len(s["interboard_nets"]) for s in m["sheets"])
             holds = sum(1 for s in m["sheets"] if s["hold_stub"])
-            print(f"  {b:13s}: {m['sheet_count']:2d} Sheets, {len(m['net_index']):3d} Netze, {ibn:2d} Inter-Board-Label-Refs, {holds} HOLD-Stub(s)")
+            print(
+                f"  {b:13s}: {m['sheet_count']:2d} Sheets, {len(m['net_index']):3d} Netze, {ibn:2d} Inter-Board-Label-Refs, {holds} HOLD-Stub(s)"
+            )
     ok = self_check(results)
 
     # Im --check-Modus zusaetzlich gegen die PLATTE pruefen: sind die
@@ -250,7 +290,9 @@ def main():
         print("  -> 'python tools/gen_kicad_project.py' laufen lassen und committen.")
 
     tail = "geprueft (read-only)." if check_only else "generiert und selbstgeprueft."
-    print("\n" + (f"Alle Manifeste/Projekte {tail}" if ok else "FEHLER in der Pruefung."))
+    print(
+        "\n" + (f"Alle Manifeste/Projekte {tail}" if ok else "FEHLER in der Pruefung.")
+    )
     return 0 if ok else 1
 
 

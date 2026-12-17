@@ -12,6 +12,7 @@ hardware/<board>/schematic/ den Stamm als Teilstring enthaelt. Bewusst tolerant
 Aufruf:  python tools/schematic_netcheck.py
 Exit 0 = konsistent; Exit 1 = mindestens eine Mirror-Luecke.
 """
+
 import sys
 from pathlib import Path
 
@@ -25,18 +26,35 @@ HW = ROOT / "hardware"
 
 # Interface -> beteiligte Boards + kanonische Netz-Staemme (aus INTERFACE_NETS.md)
 INTERFACES = [
-    ("J_M2 PCIe 2.1 x1", ["mainboard", "m2-bridge", "hyperrf"],
-     ["PCIE_TX", "PCIE_RX", "PCIE_REFCLK", "PCIE_PERST_n", "PCIE_CLKREQ_n", "PCIE_WAKE_n"]),
-    ("J_M2 USB3", ["mainboard", "m2-bridge"],
-     ["USB3_M2_TX", "USB3_M2_RX"]),
-    ("J_DSI/J_UI Display+Touch", ["mainboard", "ui-carrier"],
-     ["DSI0_CLK", "DSI0_D0", "LCD_RST_n", "BL_EN", "TP_SCL", "TP_SDA", "TP_INT"]),
-    ("J_RFCORE Radio-Bus", ["mainboard", "rf-core"],
-     ["RFC_SPI", "RFC_UART", "RFC_IRQ", "RF_KILL", "TX_GATE_OK"]),
-    ("J_ANT Antennen-Feeds", ["mainboard", "antenna-rail"],
-     ["ANT_1", "ANT_2", "ANT_3", "ANT_4"]),
-    ("Power HYPERRF_AUX_5V", ["mainboard", "m2-bridge", "hyperrf"],
-     ["HYPERRF_AUX_5V"]),
+    (
+        "J_M2 PCIe 2.1 x1",
+        ["mainboard", "m2-bridge", "hyperrf"],
+        [
+            "PCIE_TX",
+            "PCIE_RX",
+            "PCIE_REFCLK",
+            "PCIE_PERST_n",
+            "PCIE_CLKREQ_n",
+            "PCIE_WAKE_n",
+        ],
+    ),
+    ("J_M2 USB3", ["mainboard", "m2-bridge"], ["USB3_M2_TX", "USB3_M2_RX"]),
+    (
+        "J_DSI/J_UI Display+Touch",
+        ["mainboard", "ui-carrier"],
+        ["DSI0_CLK", "DSI0_D0", "LCD_RST_n", "BL_EN", "TP_SCL", "TP_SDA", "TP_INT"],
+    ),
+    (
+        "J_RFCORE Radio-Bus",
+        ["mainboard", "rf-core"],
+        ["RFC_SPI", "RFC_UART", "RFC_IRQ", "RF_KILL", "TX_GATE_OK"],
+    ),
+    (
+        "J_ANT Antennen-Feeds",
+        ["mainboard", "antenna-rail"],
+        ["ANT_1", "ANT_2", "ANT_3", "ANT_4"],
+    ),
+    ("Power HYPERRF_AUX_5V", ["mainboard", "m2-bridge", "hyperrf"], ["HYPERRF_AUX_5V"]),
 ]
 
 
@@ -44,7 +62,9 @@ def board_text(board):
     d = HW / board / "schematic"
     if not d.exists():
         return None
-    return "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in d.glob("*.md"))
+    return "\n".join(
+        p.read_text(encoding="utf-8", errors="replace") for p in d.glob("*.md")
+    )
 
 
 def main():
@@ -65,7 +85,9 @@ def main():
             missing = [b for b in boards if b not in present]
             if missing:
                 gaps += 1
-                print(f"  MISMATCH  {stem:16s} fehlt bei: {', '.join(missing)}  (vorhanden: {', '.join(present) or '-'})")
+                print(
+                    f"  MISMATCH  {stem:16s} fehlt bei: {', '.join(missing)}  (vorhanden: {', '.join(present) or '-'})"
+                )
             else:
                 print(f"  ok        {stem}")
 
@@ -74,7 +96,9 @@ def main():
     if gaps:
         print(f"ERGEBNIS: {gaps} Mirror-Luecke(n) -- vor KiCad/ERC (G07) beheben.")
         return 1
-    print("ERGEBNIS: konsistent. Alle kanonischen Inter-Board-Netze beidseitig vorhanden.")
+    print(
+        "ERGEBNIS: konsistent. Alle kanonischen Inter-Board-Netze beidseitig vorhanden."
+    )
     return 0
 
 

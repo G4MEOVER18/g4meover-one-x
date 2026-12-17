@@ -12,6 +12,7 @@ Bewertungskonvention in der CSV:
 Aufruf:  python score.py [pfad/zu/CANDIDATE_MATRIX.csv]
 Exit 0 immer (Report-Tool); Gate-Entscheidung steht im Text.
 """
+
 import csv
 import sys
 from pathlib import Path
@@ -22,7 +23,11 @@ try:
 except (AttributeError, ValueError):
     pass
 
-MATRIX = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).with_name("CANDIDATE_MATRIX.csv")
+MATRIX = (
+    Path(sys.argv[1])
+    if len(sys.argv) > 1
+    else Path(__file__).with_name("CANDIDATE_MATRIX.csv")
+)
 
 
 def load(path):
@@ -34,7 +39,9 @@ def load(path):
 
 
 def check_weights(rows):
-    total = sum(int(r["weight"]) for r in rows if r["type"] == "score" and r["weight"].strip())
+    total = sum(
+        int(r["weight"]) for r in rows if r["type"] == "score" and r["weight"].strip()
+    )
     return total
 
 
@@ -47,7 +54,11 @@ def evaluate(rows, cand):
             continue
         val = r[cand].strip().upper()
         if val == "FAIL":
-            return ("DISQUALIFIED", None, [f"{r['axis_id']} FAIL -- {r['description']}"])
+            return (
+                "DISQUALIFIED",
+                None,
+                [f"{r['axis_id']} FAIL -- {r['description']}"],
+            )
         if val in ("", "TBD"):
             notes.append(f"{r['axis_id']} offen (TBD)")
     # Stufe 2: Score

@@ -12,6 +12,7 @@ und macOS wieder woanders.
 Fehlt kicad-cli, ist das kein Fehler, sondern ein SKIP: die KiCad-Pruefungen
 entfallen dann sichtbar, statt still zu bestehen (vgl. tools/check_all.py).
 """
+
 from __future__ import annotations
 
 import os

@@ -22,6 +22,7 @@ den Ausbaustand.
 
 Exit 0 = jede gezeichnete Verbindung hat zwei Enden. 1 = einseitiges Netz.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -37,8 +38,10 @@ except (AttributeError, ValueError):
 REPO = Path(__file__).resolve().parent.parent
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from netdict import (                                          # noqa: E402
-    DICT, UBIQUITOUS, board_local_patterns, canonical_names,
+from netdict import (
+    UBIQUITOUS,
+    board_local_patterns,
+    canonical_names,
 )
 
 _GLOBAL = re.compile(r'\(global_label\s+"([^"]+)"')
@@ -84,34 +87,45 @@ def main() -> int:
     linked = {n: b for n, b in where.items() if len(b) > 1}
     # Kanonische Netze, die noch nirgends gezeichnet sind -> Ausbaustand.
     undrawn = sorted(
-        n for n in known
-        if n not in where and not any(p.match(n) for p in BOARD_LOCAL)
-        and n not in UBIQUITOUS and "_" in n
+        n
+        for n in known
+        if n not in where
+        and not any(p.match(n) for p in BOARD_LOCAL)
+        and n not in UBIQUITOUS
+        and "_" in n
     )
 
     if one_sided:
         print("  [FEHLER] Inter-Board-Netze mit nur EINEM Ende:")
         for net, boards in sorted(one_sided.items()):
             print(f"           {net}  (nur auf {', '.join(sorted(boards))})")
-        print("           Der Stecker fuehrt die Leitung, das Gegenstueck kennt sie nicht.")
+        print(
+            "           Der Stecker fuehrt die Leitung, das Gegenstueck kennt sie nicht."
+        )
         return 1
 
     if not args.check:
         print("=" * 64)
         print(" ONE-X -- Board-gegen-Board-Verbindungen")
         print("=" * 64)
-        print(f"  [OK] {len(linked)} Netze mit beidseitigem Anschluss "
-              f"({len(per_board)} Boards):")
+        print(
+            f"  [OK] {len(linked)} Netze mit beidseitigem Anschluss "
+            f"({len(per_board)} Boards):"
+        )
         for net, boards in sorted(linked.items())[:6]:
             print(f"       {net:16} {' <-> '.join(sorted(boards))}")
         if len(linked) > 6:
             print(f"       ... und {len(linked) - 6} weitere")
-        print(f"\n  Ausbaustand: {len(undrawn)} kanonische Netze noch auf keinem "
-              f"Board gezeichnet")
+        print(
+            f"\n  Ausbaustand: {len(undrawn)} kanonische Netze noch auf keinem "
+            f"Board gezeichnet"
+        )
         print("  (kein Defekt -- die zugehoerigen Blaetter existieren noch nicht)")
     else:
-        print(f"Board-Verbindungen konsistent ({len(linked)} beidseitig, "
-              f"{len(undrawn)} noch ungezeichnet).")
+        print(
+            f"Board-Verbindungen konsistent ({len(linked)} beidseitig, "
+            f"{len(undrawn)} noch ungezeichnet)."
+        )
     return 0
 
 

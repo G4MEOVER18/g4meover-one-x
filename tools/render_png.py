@@ -12,6 +12,7 @@ melden, ist genau die Sorte stiller Fehler, die dieses Repo sonst faengt.
 Aufruf:
     python tools/render_png.py <quelle.svg|verzeichnis> [--out ZIEL] [--scale 1.5]
 """
+
 from __future__ import annotations
 
 import argparse
@@ -42,7 +43,7 @@ def find_edge() -> Path:
 def svg_size(path: Path) -> tuple[int, int]:
     """Groesse aus dem oeffnenden <svg>-Tag."""
     head = path.read_text(encoding="utf-8")[:800]
-    tag = head[head.index("<svg"):head.index(">", head.index("<svg"))]
+    tag = head[head.index("<svg") : head.index(">", head.index("<svg"))]
     vals = dict(_SIZE.findall(tag))
     if "width" not in vals or "height" not in vals:
         raise SystemExit(f"[FEHLER] {path.name}: kein width/height im <svg>-Tag.")
@@ -52,9 +53,15 @@ def svg_size(path: Path) -> tuple[int, int]:
 def main() -> int:
     ap = argparse.ArgumentParser(description="SVG -> PNG (Edge headless)")
     ap.add_argument("src", help="SVG-Datei oder Verzeichnis")
-    ap.add_argument("--out", default=None, help="Zielverzeichnis (Vorgabe: neben der Quelle)")
-    ap.add_argument("--scale", type=float, default=1.0,
-                    help="Aufloesungsfaktor (z. B. 2 fuer Druck)")
+    ap.add_argument(
+        "--out", default=None, help="Zielverzeichnis (Vorgabe: neben der Quelle)"
+    )
+    ap.add_argument(
+        "--scale",
+        type=float,
+        default=1.0,
+        help="Aufloesungsfaktor (z. B. 2 fuer Druck)",
+    )
     args = ap.parse_args()
 
     edge = find_edge()
@@ -72,8 +79,14 @@ def main() -> int:
         w, h = svg_size(svg)
         w, h = int(w * args.scale), int(h * args.scale)
         png = out_dir / (svg.stem + ".png")
-        cmd = [str(edge), "--headless", "--disable-gpu", f"--screenshot={png}",
-               f"--window-size={w},{h}", "--hide-scrollbars"]
+        cmd = [
+            str(edge),
+            "--headless",
+            "--disable-gpu",
+            f"--screenshot={png}",
+            f"--window-size={w},{h}",
+            "--hide-scrollbars",
+        ]
         if args.scale != 1.0:
             cmd.append(f"--force-device-scale-factor={args.scale}")
         subprocess.run(cmd + [svg.as_uri()], capture_output=True)

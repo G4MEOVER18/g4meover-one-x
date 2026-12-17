@@ -47,6 +47,7 @@ Aufruf:
     python tools/kicad_layout_check.py           # Bericht
     python tools/kicad_layout_check.py --check   # leise, fuer check_all
 """
+
 from __future__ import annotations
 
 import argparse
@@ -90,7 +91,7 @@ TITLE_FORBIDDEN = ':\\*?"<>|'
 
 # --- Blattgeometrie (A3, wie in Sheet.render() gesetzt) ---------------------
 SHEET_W, SHEET_H = 420.0, 297.0
-MARGIN = 10.0                      # Rahmenrand
+MARGIN = 10.0  # Rahmenrand
 # Titelblock unten rechts. Masse aus dem geplotteten Blatt abgenommen; der
 # Block ist bei KiCad fest, deshalb als Konstante statt geraten.
 TITLE_X, TITLE_Y = 215.0, 235.0
@@ -103,28 +104,31 @@ TITLE_X, TITLE_Y = 215.0, 235.0
 # zur Symbol-DEFINITION gehoert (3 Tabs) -- letztere traegt lokale Koordinaten
 # und haette als Blattposition gelesen nur Unsinn ergeben.
 _TEXT = re.compile(
-    r'^\t\(text "((?:[^"\\]|\\.)*)" \(exclude_from_sim \w+\) \(at ([-\d.]+) ([-\d.]+) (\d+)\)')
-_LABEL = re.compile(
-    r'^\t\((global_label|label) "((?:[^"\\]|\\.)*)"')
-_AT = re.compile(r'\(at ([-\d.]+) ([-\d.]+) (\d+)\)')
-_SIZE = re.compile(r'\(font \(size ([\d.]+) [\d.]+\)\)')
+    r'^\t\(text "((?:[^"\\]|\\.)*)" \(exclude_from_sim \w+\) \(at ([-\d.]+) ([-\d.]+) (\d+)\)'
+)
+_LABEL = re.compile(r'^\t\((global_label|label) "((?:[^"\\]|\\.)*)"')
+_AT = re.compile(r"\(at ([-\d.]+) ([-\d.]+) (\d+)\)")
+_SIZE = re.compile(r"\(font \(size ([\d.]+) [\d.]+\)\)")
 # Sichtbare Beschriftung eines platzierten Bauteils (2 Tabs = im Blatt-Symbol).
 _PROP = re.compile(
-    r'^\t\t\(property "(Reference|Value)" "((?:[^"\\]|\\.)*)" \(at ([-\d.]+) ([-\d.]+) (\d+)\)')
+    r'^\t\t\(property "(Reference|Value)" "((?:[^"\\]|\\.)*)" \(at ([-\d.]+) ([-\d.]+) (\d+)\)'
+)
 
 
 class Box:
-    __slots__ = ("x1", "y1", "x2", "y2", "text", "kind")
+    __slots__ = ("kind", "text", "x1", "x2", "y1", "y2")
 
     def __init__(self, x1, y1, x2, y2, text, kind):
         self.x1, self.y1, self.x2, self.y2 = x1, y1, x2, y2
         self.text, self.kind = text, kind
 
-    def overlap(self, o: "Box") -> tuple[float, float]:
-        return (min(self.x2, o.x2) - max(self.x1, o.x1),
-                min(self.y2, o.y2) - max(self.y1, o.y1))
+    def overlap(self, o: Box) -> tuple[float, float]:
+        return (
+            min(self.x2, o.x2) - max(self.x1, o.x1),
+            min(self.y2, o.y2) - max(self.y1, o.y1),
+        )
 
-    def collides(self, o: "Box") -> tuple[float, float] | None:
+    def collides(self, o: Box) -> tuple[float, float] | None:
         ox, oy = self.overlap(o)
         min_y = min(self.y2 - self.y1, o.y2 - o.y1) * MIN_OVERLAP_REL
         return (ox, oy) if ox > MIN_OVERLAP_X and oy > min_y else None
@@ -147,8 +151,13 @@ def boxes_of(path: Path) -> list[Box]:
 
         m = _TEXT.match(line)
         if m:
-            txt, x, y, rot = m.group(1), float(m.group(2)), float(m.group(3)), int(m.group(4))
-            if rot:                      # gedrehter Freitext kommt nicht vor
+            txt, x, y, rot = (
+                m.group(1),
+                float(m.group(2)),
+                float(m.group(3)),
+                int(m.group(4)),
+            )
+            if rot:  # gedrehter Freitext kommt nicht vor
                 continue
             size = float(sm.group(1)) if (sm := _SIZE.search(nxt)) else 1.27
             w, h = _dims(txt, size)
@@ -159,7 +168,7 @@ def boxes_of(path: Path) -> list[Box]:
         m = _LABEL.match(line)
         if m:
             kind, txt = m.group(1), m.group(2)
-            block = "\n".join(lines[i:i + 6])
+            block = "\n".join(lines[i : i + 6])
             am, sm = _AT.search(block), _SIZE.search(block)
             if not am:
                 continue
@@ -169,7 +178,7 @@ def boxes_of(path: Path) -> list[Box]:
             size = float(sm.group(1)) if sm else 1.27
             w, h = _dims(txt, size)
             if kind == "global_label":
-                w += size * 2.2         # Pfeil-/Kaestchenrand
+                w += size * 2.2  # Pfeil-/Kaestchenrand
             # Labels sitzen vertikal mittig auf ihrem Ankerpunkt.
             out.append(Box(x, y - h / 2, x + w, y + h / 2, txt, "Label"))
             continue
@@ -207,17 +216,23 @@ def check_sheet(path: Path) -> list[str]:
                 bad.append(
                     f"Blatt-Titel enthaelt {', '.join(repr(c) for c in hit)} -- "
                     f"'kicad-cli sch export' baut daraus den Dateinamen und "
-                    f"schreibt still eine leere Datei: {m.group(1)!r}")
+                    f"schreibt still eine leere Datei: {m.group(1)!r}"
+                )
             break
 
     for b in boxes:
-        if b.x1 < MARGIN or b.y1 < MARGIN or b.x2 > SHEET_W - MARGIN or b.y2 > SHEET_H - MARGIN:
+        if (
+            b.x1 < MARGIN
+            or b.y1 < MARGIN
+            or b.x2 > SHEET_W - MARGIN
+            or b.y2 > SHEET_H - MARGIN
+        ):
             bad.append(f"ausserhalb des Zeichenbereichs: {b}")
         elif b.x2 > TITLE_X and b.y2 > TITLE_Y:
             bad.append(f"im Titelblock (wird ueberdruckt): {b}")
 
     for i, a in enumerate(boxes):
-        for b in boxes[i + 1:]:
+        for b in boxes[i + 1 :]:
             if hit := a.collides(b):
                 bad.append(f"ueberlagert ({hit[0]:.1f}x{hit[1]:.1f} mm): {a}  <->  {b}")
     return bad
@@ -257,8 +272,10 @@ def main() -> int:
         print("=" * 64)
         print(" ONE-X -- Lesbarkeit der Schaltplaene")
         print("=" * 64)
-        print(f"  [OK] {total} Beschriftungen auf {len(sheets)} Sheets, "
-              f"keine Ueberlagerung,")
+        print(
+            f"  [OK] {total} Beschriftungen auf {len(sheets)} Sheets, "
+            f"keine Ueberlagerung,"
+        )
         print("       nichts ausserhalb des Zeichenbereichs, nichts im Titelblock.")
     return 0
 

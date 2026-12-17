@@ -23,6 +23,7 @@ Supervisor vorbeifuehrt, faellt auf -- nicht erst im Design-Review.
 
 Exit 0 = alle Regeln erfuellt. 1 = Verstoss. 2 = kicad-cli fehlt (SKIP).
 """
+
 from __future__ import annotations
 
 import argparse
@@ -33,24 +34,36 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kicad_env import find_kicad_cli   # noqa: E402
+from kicad_env import find_kicad_cli
 
 REPO = Path(__file__).resolve().parent.parent
 
-_NET_BLOCK = re.compile(r'\n\t\t\(net\n')
+_NET_BLOCK = re.compile(r"\n\t\t\(net\n")
 _NAME = re.compile(r'\(name "([^"]+)"\)')
 _NODE = re.compile(r'\(ref "([^"]+)"\)\s*\n\s*\(pin "([^"]+)"\)')
 # Bauteilwerte, um Treiber zu identifizieren (U30 = Supervisor-Gate usw.)
-_COMP = re.compile(r'\(comp\s*\n\s*\(ref "([^"]+)"\)\s*\n\s*\(value "([^"]+)"\)', re.S)
+_COMP = re.compile(r'\(comp\s*\n\s*\(ref "([^"]+)"\)\s*\n\s*\(value "([^"]+)"\)', re.DOTALL)
 
 
-def export_netlist(cli: str, sch: Path, tmp: Path) -> tuple[dict[str, list[tuple[str, str]]],
-                                                            dict[str, str]]:
+def export_netlist(
+    cli: str, sch: Path, tmp: Path
+) -> tuple[dict[str, list[tuple[str, str]]], dict[str, str]]:
     out = tmp / (sch.stem + ".net")
     proc = subprocess.run(
-        [cli, "sch", "export", "netlist", "--format", "kicadsexpr",
-         "--output", str(out), str(sch)],
-        capture_output=True, text=True)
+        [
+            cli,
+            "sch",
+            "export",
+            "netlist",
+            "--format",
+            "kicadsexpr",
+            "--output",
+            str(out),
+            str(sch),
+        ],
+        capture_output=True,
+        text=True,
+    )
     if not out.is_file():
         raise RuntimeError(proc.stderr.strip() or "Netzliste nicht erzeugt")
 
@@ -71,6 +84,7 @@ def export_netlist(cli: str, sch: Path, tmp: Path) -> tuple[dict[str, list[tuple
 
 # --------------------------------------------------------------- Regeln
 
+
 def rule_pa_enables_go_through_gate(nets, comps, sheet: str) -> list[str]:
     """
     Sicherheitsregel (rf-core sheet_01): Jedes PA_EN_<radio> darf ausschliesslich
@@ -82,15 +96,20 @@ def rule_pa_enables_go_through_gate(nets, comps, sheet: str) -> list[str]:
     for net, nodes in nets.items():
         if not net.startswith("PA_EN_"):
             continue
-        gate_drivers = [r for r, p in nodes
-                        if comps.get(r, "").startswith("PA_GATE_") and p == "3"]
+        gate_drivers = [
+            r for r, p in nodes if comps.get(r, "").startswith("PA_GATE_") and p == "3"
+        ]
         connectors = [r for r, _ in nodes if r.startswith("J")]
         if connectors:
-            bad.append(f"{sheet}: {net} haengt direkt an {', '.join(connectors)} "
-                       f"-- verdeckter TX-Pfad am Supervisor vorbei")
+            bad.append(
+                f"{sheet}: {net} haengt direkt an {', '.join(connectors)} "
+                f"-- verdeckter TX-Pfad am Supervisor vorbei"
+            )
         if len(gate_drivers) != 1:
-            bad.append(f"{sheet}: {net} hat {len(gate_drivers)} Gate-Treiber "
-                       f"(genau 1 erwartet)")
+            bad.append(
+                f"{sheet}: {net} hat {len(gate_drivers)} Gate-Treiber "
+                f"(genau 1 erwartet)"
+            )
     return bad
 
 
@@ -117,12 +136,16 @@ def rule_gate_feedback_is_downstream(nets, comps, sheet: str) -> list[str]:
         return []
     nodes = nets.get("TX_GATE_OK")
     if nodes is None:
-        return [f"{sheet}: Blatt enthaelt das Supervisor-Gate, aber kein Netz "
-                f"TX_GATE_OK -- vermutlich mit einem anderen Netz verschmolzen"]
+        return [
+            f"{sheet}: Blatt enthaelt das Supervisor-Gate, aber kein Netz "
+            f"TX_GATE_OK -- vermutlich mit einem anderen Netz verschmolzen"
+        ]
     sup_out = [r for r, p in nodes if comps.get(r, "") == "TX_GATE" and p == "3"]
     if not sup_out:
-        return [f"{sheet}: TX_GATE_OK wird nicht vom Supervisor-Ausgang getrieben "
-                f"-- die Rueckmeldung waere identisch mit dem Befehl"]
+        return [
+            f"{sheet}: TX_GATE_OK wird nicht vom Supervisor-Ausgang getrieben "
+            f"-- die Rueckmeldung waere identisch mit dem Befehl"
+        ]
     return []
 
 
@@ -136,8 +159,10 @@ def rule_kill_inputs_reach_gate(nets, comps, sheet: str) -> list[str]:
         nodes = nets.get(net)
         if nodes is None:
             # Auch hier: fehlendes Netz ist ein Befund, kein Freibrief.
-            bad.append(f"{sheet}: Netz {net} fehlt, obwohl das Supervisor-Gate "
-                       f"auf diesem Blatt sitzt")
+            bad.append(
+                f"{sheet}: Netz {net} fehlt, obwohl das Supervisor-Gate "
+                f"auf diesem Blatt sitzt"
+            )
             continue
         if not any(comps.get(r, "") == "TX_GATE" for r, _ in nodes):
             bad.append(f"{sheet}: {net} erreicht das Supervisor-Gate nicht")
@@ -158,8 +183,10 @@ def rule_diff_pairs_complete(nets, comps, sheet: str) -> list[str]:
         if partner not in nets:
             bad.append(f"{sheet}: {net} ohne Gegenstueck {partner}")
         elif len(nets[partner]) != len(nodes):
-            bad.append(f"{sheet}: {net}/{partner} unterschiedlich verdrahtet "
-                       f"({len(nodes)} vs {len(nets[partner])} Knoten)")
+            bad.append(
+                f"{sheet}: {net}/{partner} unterschiedlich verdrahtet "
+                f"({len(nodes)} vs {len(nets[partner])} Knoten)"
+            )
     return bad
 
 
@@ -178,14 +205,18 @@ def rule_no_single_node_local_nets(nets, comps, sheet: str) -> list[str]:
     bei dem der fehlende zweite Knoten ein echter Fehler waere.
     """
     allowed = re.compile(
-        r'^(TXREQ_|PA_EN_|TX_GATE_OK$|RF_KILL'
-        r'|ANT_SUBGHZ$|ANT_2G4$|ANT_ZWAVE$|ANT_UHF$)')
+        r"^(TXREQ_|PA_EN_|TX_GATE_OK$|RF_KILL"
+        r"|ANT_SUBGHZ$|ANT_2G4$|ANT_ZWAVE$|ANT_UHF$)"
+    )
     bad = []
     for net, nodes in nets.items():
         if len(nodes) < 2 and not allowed.match(net):
-            bad.append(f"{sheet}: Netz {net} hat nur einen Knoten "
-                       f"({nodes[0][0]}.{nodes[0][1]})" if nodes else
-                       f"{sheet}: Netz {net} ohne Knoten")
+            bad.append(
+                f"{sheet}: Netz {net} hat nur einen Knoten "
+                f"({nodes[0][0]}.{nodes[0][1]})"
+                if nodes
+                else f"{sheet}: Netz {net} ohne Knoten"
+            )
     return bad
 
 
@@ -212,7 +243,8 @@ def main() -> int:
     # Blaetter, blattuebergreifend zusammengefuehrt. Nur so laesst sich pruefen,
     # ob ein PA-Enable irgendwo am Supervisor vorbeigefuehrt wird.
     sheets = sorted(
-        p for p in REPO.glob("hardware/*/kicad/*.kicad_sch")
+        p
+        for p in REPO.glob("hardware/*/kicad/*.kicad_sch")
         if p.stem == p.parent.parent.name
     )
     if not sheets:
@@ -246,8 +278,10 @@ def main() -> int:
         return 1
 
     if not args.check:
-        print(f"  [OK] {len(sheets)} Boards, {total_nets} Netze, "
-              f"{len(RULES)} Regeln erfuellt:")
+        print(
+            f"  [OK] {len(sheets)} Boards, {total_nets} Netze, "
+            f"{len(RULES)} Regeln erfuellt:"
+        )
         for label, _ in RULES:
             print(f"       - {label}")
     else:

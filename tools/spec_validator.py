@@ -20,10 +20,11 @@ Exit-Code: 0 = sauber, 1 = mind. ein verbotener Claim oder Konsistenzfehler gefu
 """
 
 from __future__ import annotations
-import json
-import sys
+
 import csv
+import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -76,8 +77,22 @@ def scan_forbidden(forbidden: list[str]) -> list[tuple[Path, int, str]]:
     # Muster ausdruecklich VERNEINT ("kein DC-60GHz SDR", "Verbotene Behauptungen: ...").
     # So bleibt der Scan streng gegen echte Uebertreibungen, aber still bei
     # legitimen "wir behaupten das NICHT"-Saetzen.
-    negation = ("kein", "nicht", "ohne", "no ", "not ", "never", "don't", "dont",
-                "verbot", "forbidden", "false", "avoid", "statt", "instead")
+    negation = (
+        "kein",
+        "nicht",
+        "ohne",
+        "no ",
+        "not ",
+        "never",
+        "don't",
+        "dont",
+        "verbot",
+        "forbidden",
+        "false",
+        "avoid",
+        "statt",
+        "instead",
+    )
     hits = []
     for path in ROOT.rglob("*"):
         if path.is_dir() or path.suffix.lower() not in SCAN_SUFFIXES:
@@ -105,7 +120,9 @@ def write_derived(spec: dict, rows: list[tuple[str, str, str]]) -> None:
     # 1) flache CSV
     flat_csv = SPEC.parent / "MASTER_SPEC_FLAT.csv"
     with flat_csv.open("w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f, lineterminator="\n")  # LF statt csv-Default CRLF -> plattformunabh. determ.
+        w = csv.writer(
+            f, lineterminator="\n"
+        )  # LF statt csv-Default CRLF -> plattformunabh. determ.
         w.writerow(["key", "value", "status"])
         w.writerows(rows)
 
@@ -118,10 +135,14 @@ def write_derived(spec: dict, rows: list[tuple[str, str, str]]) -> None:
     md = SPEC.parent / "DERIVED_STATUS.md"
     with md.open("w", encoding="utf-8") as f:
         f.write("# G4MEOVER ONE-X — Abgeleiteter Status\n\n")
-        f.write(f"> Automatisch erzeugt aus `{SPEC.name}` durch `tools/spec_validator.py`. "
-                f"**Nicht von Hand editieren.**\n\n")
-        f.write(f"Projekt: **{spec.get('project')}** · Revision: **{spec.get('revision')}** · "
-                f"Stand: {spec.get('date')}\n\n")
+        f.write(
+            f"> Automatisch erzeugt aus `{SPEC.name}` durch `tools/spec_validator.py`. "
+            f"**Nicht von Hand editieren.**\n\n"
+        )
+        f.write(
+            f"Projekt: **{spec.get('project')}** · Revision: **{spec.get('revision')}** · "
+            f"Stand: {spec.get('date')}\n\n"
+        )
         for s in order:
             items = by_status.get(s, [])
             if not items:
@@ -137,27 +158,31 @@ def main() -> int:
     rows = flatten(spec)
     forbidden = spec.get("claims_forbidden", [])
 
-    print(f"== G4MEOVER ONE-X Spec Validator ==")
+    print("== G4MEOVER ONE-X Spec Validator ==")
     print(f"Projekt : {spec.get('project')}  Revision: {spec.get('revision')}")
     counts: dict[str, int] = {}
     for _, _, s in rows:
         counts[s] = counts.get(s, 0) + 1
-    print(f"Status  : " + ", ".join(f"{k}={v}" for k, v in sorted(counts.items())))
+    print("Status  : " + ", ".join(f"{k}={v}" for k, v in sorted(counts.items())))
 
     hits = scan_forbidden(forbidden)
     if "--check" in sys.argv:
         print("Derived : (--check: read-only, nicht geschrieben)")
     else:
         write_derived(spec, rows)
-        print(f"Derived : spec/MASTER_SPEC_FLAT.csv, spec/DERIVED_STATUS.md geschrieben "
-              f"({len(rows)} Eintraege)")
+        print(
+            f"Derived : spec/MASTER_SPEC_FLAT.csv, spec/DERIVED_STATUS.md geschrieben "
+            f"({len(rows)} Eintraege)"
+        )
 
     if hits:
         print(f"\n[FAIL] {len(hits)} moegliche verbotene Behauptung(en):")
         for rel, ln, label in hits:
             print(f"  - {rel}:{ln}  ->  '{label}'")
         return 1
-    print("\n[OK] Keine verbotenen Claims gefunden. Repo konsistent mit Source of Truth.")
+    print(
+        "\n[OK] Keine verbotenen Claims gefunden. Repo konsistent mit Source of Truth."
+    )
     return 0
 
 
