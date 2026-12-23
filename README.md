@@ -2,6 +2,8 @@
 
 # G4MEOVER ONE-X
 
+> ***One Device. No Final Form.***
+
 **Der Overkill-Linux-Handheld für Research, Pentest und Funktechnologie.**
 Ein Gerät für absolut alles — von 125 kHz LF-RFID bis 6 GHz SDR, von Zigbee bis 5G/NTN.
 
@@ -62,6 +64,8 @@ G4MEOVER ONE-X ist ein **modularer Linux-Handheld** (230 × 110 × 64 mm, 800–
 ---
 
 ## Kernspezifikation
+
+> *Hardware is only the beginning.*
 
 Die **verbindliche** Spezifikation ist [`spec/G4MEOVER-ONE-X_MASTER_SPEC.json`](spec/G4MEOVER-ONE-X_MASTER_SPEC.json) — die *Single Source of Truth*. Kein Dokument, keine Grafik, keine BOM und kein CAD darf ihr widersprechen.
 
@@ -236,3 +240,7 @@ Nutzung erfolgt in eigener Verantwortung und im Einklang mit lokalem Funk-, Date
 - **Dokumentation & Grafiken**: **CC BY-SA 4.0**
 
 Siehe [`LICENSE.md`](LICENSE.md). © 2026 Yanis Ameseder (G4MEOVER18).
+
+---
+
+<p align="center"><em>The Machine That Refuses Definition.</em></p>
